@@ -47,8 +47,7 @@ export const artwork = defineType({
         list: [
           {title: 'Small', value: 'small'},
           {title: 'Medium', value: 'medium'},
-          {title: 'Large', value: 'large'},
-          {title: 'Studio pickup', value: 'pickup'},
+          {title: 'Large', value: 'large'}
         ],
         layout: 'radio',
       },
@@ -59,22 +58,7 @@ export const artwork = defineType({
       title: 'Dimensions',
       type: 'string',
       description: 'Example: 60 x 90 cm',
-    }),
-    defineField({
-      name: 'medium',
-      type: 'string',
-      description: 'Example: Oil on stretched linen',
-    }),
-    defineField({
-      name: 'year',
-      type: 'number',
-      validation: (rule) => rule.integer().min(1800),
-    }),
-    defineField({
-      name: 'description',
-      type: 'text',
-      rows: 5,
-    }),
+    })
   ],
   preview: {
     select: {
