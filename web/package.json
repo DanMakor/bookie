@@ -16,8 +16,12 @@
     "@astrojs/cloudflare": "^15.0.0",
     "@sanity/client": "^8.18.0",
     "@sanity/image-url": "^2.2.0",
+    "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.1",
-    "cf": "^1.1.0",
-    "stripe": "^23.3.0"
+    "stripe": "^23.3.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "cf": "^0.15.0"
   }
 }

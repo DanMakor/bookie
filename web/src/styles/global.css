@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gallery-ink: #171714;
+  --color-gallery-paper: #f4f1ea;
+  --color-gallery-line: #d7d1c4;
+  --color-gallery-muted: #777267;
+  --font-gallery-serif: Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--color-gallery-paper);
+    color: var(--color-gallery-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+}
