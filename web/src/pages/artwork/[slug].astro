@@ -147,10 +147,10 @@ const lightboxImageUrl = artwork?.image
         </dialog>
 
         <script>
-          const cartCountElements = document.querySelectorAll('[data-cart-count]')
-          const addButton = document.querySelector('[data-add-to-cart]')
-          const lightbox = document.querySelector('dialog[data-lightbox]')
-          const lightboxImage = lightbox?.querySelector('[data-lightbox-image]')
+          const cartCountElements = document.querySelectorAll<HTMLElement>('[data-cart-count]')
+          const addButton = document.querySelector<HTMLButtonElement>('[data-add-to-cart]')
+          const lightbox = document.querySelector<HTMLDialogElement>('dialog[data-lightbox]')
+          const lightboxImage = lightbox?.querySelector<HTMLImageElement>('[data-lightbox-image]')
 
           const updateCartCount = () => {
             try {
@@ -173,6 +173,7 @@ const lightboxImageUrl = artwork?.image
               price: Number(addButton.dataset.price),
               quantity: 1,
               thumbUrl: addButton.dataset.thumb,
+              stock: Number(addButton.dataset.stock) || 0,
             }
 
             try {

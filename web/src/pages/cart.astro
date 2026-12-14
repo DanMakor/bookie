@@ -1,0 +1,284 @@
+---
+import '../styles/global.css'
+
+export const prerender = true
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content="Review artworks in your shopping cart." />
+    <link rel="icon" href="/favicon.ico" />
+    <title>Cart — Art Gallery</title>
+  </head>
+  <body class="min-h-screen bg-gallery-paper font-sans text-gallery-ink">
+    <header class="flex h-22 items-center justify-between border-b border-gallery-line px-[4vw] max-sm:h-18 max-sm:px-5">
+      <a class="font-gallery-serif text-[1.45rem] tracking-[0.16em] no-underline" href="/" aria-label="Gallery home">BOOKIE</a>
+      <nav class="flex items-center gap-8 max-sm:gap-[1.1rem]" aria-label="Main navigation">
+        <a class="text-[0.78rem] font-bold tracking-[0.12em] no-underline uppercase max-sm:text-[0.68rem]" href="/">Gallery</a>
+        <a class="text-[0.78rem] font-bold tracking-[0.12em] no-underline uppercase max-sm:text-[0.68rem]" href="/cart">Cart <span class="ml-1 inline-grid size-6 place-items-center rounded-full border border-gallery-ink text-[0.72rem]" data-cart-count>0</span></a>
+      </nav>
+    </header>
+
+    <main class="px-[4vw] pb-32 max-sm:px-5 max-sm:pb-20">
+      <nav class="py-8 text-[0.72rem] font-bold tracking-[0.12em] text-gallery-muted uppercase" aria-label="Breadcrumb">
+        <a class="no-underline hover:text-gallery-ink" href="/">Gallery</a>
+        <span class="mx-3" aria-hidden="true">/</span>
+        <span>Cart</span>
+      </nav>
+
+      <h1 class="m-0 font-gallery-serif text-[clamp(3.5rem,8vw,7.5rem)] font-normal leading-[0.88] tracking-[-0.055em]">Your cart</h1>
+
+      <section class="mt-14 grid grid-cols-[minmax(0,1fr)_340px] gap-[6vw] max-lg:grid-cols-1" aria-label="Shopping cart">
+        <div>
+          <div data-cart-empty class="hidden min-h-80 place-content-center border border-gallery-line text-center">
+            <p class="font-gallery-serif text-[1.35rem]">Your cart is empty.</p>
+            <a class="mt-5 inline-block text-[0.72rem] font-bold tracking-[0.12em] underline underline-offset-4 uppercase" href="/">Browse artworks</a>
+          </div>
+
+          <div data-cart-items class="divide-y divide-gallery-line border-y border-gallery-line"></div>
+        </div>
+
+        <aside class="h-fit lg:sticky lg:top-8">
+          <div class="border-t border-gallery-line pt-5">
+            <div class="flex items-center justify-between font-gallery-serif text-[1.35rem]">
+              <span>Subtotal</span>
+              <span data-cart-subtotal>A$0</span>
+            </div>
+            <p class="mt-3 text-[0.78rem] leading-6 text-gallery-muted">Shipping is calculated securely at checkout.</p>
+          </div>
+
+          <button
+            type="button"
+            class="mt-7 w-full border border-gallery-ink bg-gallery-ink px-6 py-4 text-[0.75rem] font-bold tracking-[0.12em] text-white uppercase transition-colors hover:bg-transparent hover:text-gallery-ink disabled:cursor-not-allowed disabled:border-gallery-line disabled:bg-gallery-line disabled:text-gallery-muted"
+            data-checkout
+            disabled
+          >
+            Proceed to checkout
+          </button>
+
+          <p class="mt-4 min-h-6 text-[0.78rem] text-gallery-muted" data-checkout-message></p>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="mx-[4vw] flex justify-between border-t border-gallery-line py-10 text-[0.72rem] tracking-[0.08em] text-gallery-muted uppercase max-sm:mx-5">
+      <p>Original Australian art</p>
+      <p>&copy; {new Date().getFullYear()} Bookie</p>
+    </footer>
+
+    <script>
+      type CartItem = {
+        id: string
+        title: string
+        price: number
+        quantity: number
+        thumbUrl?: string
+        stock?: number
+      }
+
+      type CheckoutResponse = {
+        url?: string
+        error?: string
+      }
+
+      const itemsElement = document.querySelector<HTMLElement>('[data-cart-items]')
+      const emptyElement = document.querySelector<HTMLElement>('[data-cart-empty]')
+      const subtotalElement = document.querySelector<HTMLElement>('[data-cart-subtotal]')
+      const checkoutButton = document.querySelector<HTMLButtonElement>('[data-checkout]')
+      const checkoutMessage = document.querySelector<HTMLElement>('[data-checkout-message]')
+      const cartCountElements = document.querySelectorAll<HTMLElement>('[data-cart-count]')
+
+      const currency = new Intl.NumberFormat('en-AU', {
+        style: 'currency',
+        currency: 'AUD',
+        maximumFractionDigits: 0,
+      })
+
+      function readCart(): CartItem[] {
+        try {
+          const stored: unknown = JSON.parse(localStorage.getItem('cart') || '[]')
+          if (!Array.isArray(stored)) return []
+
+          return stored
+            .filter((item): item is Record<string, unknown> =>
+              typeof item === 'object' && item !== null && typeof item.id === 'string',
+            )
+            .map((item) => ({
+              id: item.id as string,
+              title: typeof item.title === 'string' ? item.title : 'Untitled artwork',
+              price: Number(item.price) || 0,
+              quantity: Math.max(1, Number(item.quantity) || 1),
+              thumbUrl: typeof item.thumbUrl === 'string' ? item.thumbUrl : undefined,
+              stock: typeof item.stock === 'number' ? item.stock : undefined,
+            }))
+        } catch {
+          return []
+        }
+      }
+
+      function saveCart(cart: CartItem[]): void {
+        localStorage.setItem('cart', JSON.stringify(cart))
+        renderCart()
+      }
+
+      function renderCart(): void {
+        const cart = readCart()
+        const count = cart.reduce((total, item) => total + item.quantity, 0)
+        const subtotal = cart.reduce((total, item) => total + item.price * item.quantity, 0)
+
+        cartCountElements.forEach((element) => {
+          element.textContent = String(count)
+        })
+
+        if (subtotalElement) subtotalElement.textContent = currency.format(subtotal)
+        if (checkoutButton) checkoutButton.disabled = cart.length === 0
+
+        if (cart.length === 0) {
+          emptyElement?.classList.remove('hidden')
+          emptyElement?.classList.add('grid')
+          itemsElement?.replaceChildren()
+          return
+        }
+
+        emptyElement?.classList.add('hidden')
+        emptyElement?.classList.remove('grid')
+        if (!itemsElement) return
+
+        itemsElement.replaceChildren()
+
+        cart.forEach((item) => {
+          const row = document.createElement('article')
+          row.className = 'grid grid-cols-[96px_1fr_auto] items-center gap-5 py-6 max-sm:grid-cols-[72px_1fr_auto] max-sm:gap-3'
+
+          const imageWrap = document.createElement('div')
+          imageWrap.className = 'aspect-square overflow-hidden bg-[#e8e4da]'
+
+          if (item.thumbUrl) {
+            const image = document.createElement('img')
+            image.className = 'block size-full object-cover'
+            image.src = item.thumbUrl
+            image.alt = item.title
+            image.loading = 'lazy'
+            image.decoding = 'async'
+            imageWrap.appendChild(image)
+          }
+
+          const details = document.createElement('div')
+          const title = document.createElement('h2')
+          title.className = 'm-0 font-gallery-serif text-[1.25rem] font-normal'
+          title.textContent = item.title
+
+          const linePrice = document.createElement('p')
+          linePrice.className = 'mt-2 text-[0.78rem] text-gallery-muted'
+          linePrice.textContent = currency.format(item.price)
+
+          details.appendChild(title)
+          details.appendChild(linePrice)
+
+          const actions = document.createElement('div')
+          actions.className = 'flex flex-col items-end gap-3'
+
+          const quantityControl = document.createElement('div')
+          quantityControl.className = 'flex items-center border border-gallery-line'
+
+          const decrease = document.createElement('button')
+          decrease.type = 'button'
+          decrease.className = 'grid size-9 place-items-center text-lg'
+          decrease.textContent = '−'
+          decrease.setAttribute('aria-label', `Decrease quantity of ${item.title}`)
+          decrease.addEventListener('click', () => {
+            const updated = readCart()
+            const match = updated.find((entry) => entry.id === item.id)
+            if (!match) return
+
+            if (match.quantity <= 1) {
+              saveCart(updated.filter((entry) => entry.id !== item.id))
+            } else {
+              match.quantity -= 1
+              saveCart(updated)
+            }
+          })
+
+          const quantity = document.createElement('span')
+          quantity.className = 'grid size-9 place-items-center border-x border-gallery-line text-[0.78rem]'
+          quantity.textContent = String(item.quantity)
+          quantity.setAttribute('aria-label', `Quantity ${item.quantity}`)
+
+          const increase = document.createElement('button')
+          increase.type = 'button'
+          increase.className = 'grid size-9 place-items-center text-lg disabled:cursor-not-allowed disabled:text-gallery-muted'
+          increase.textContent = '+'
+          increase.setAttribute('aria-label', `Increase quantity of ${item.title}`)
+          increase.disabled = item.stock !== undefined && item.quantity >= item.stock
+          increase.addEventListener('click', () => {
+            const updated = readCart()
+            const match = updated.find((entry) => entry.id === item.id)
+            if (!match) return
+            if (match.stock !== undefined && match.quantity >= match.stock) return
+
+            match.quantity += 1
+            saveCart(updated)
+          })
+
+          quantityControl.appendChild(decrease)
+          quantityControl.appendChild(quantity)
+          quantityControl.appendChild(increase)
+
+          const remove = document.createElement('button')
+          remove.type = 'button'
+          remove.className = 'text-[0.68rem] font-bold tracking-[0.10em] text-gallery-muted underline underline-offset-4 uppercase'
+          remove.textContent = 'Remove'
+          remove.setAttribute('aria-label', `Remove ${item.title} from cart`)
+          remove.addEventListener('click', () => {
+            saveCart(readCart().filter((entry) => entry.id !== item.id))
+          })
+
+          actions.appendChild(quantityControl)
+          actions.appendChild(remove)
+          row.appendChild(imageWrap)
+          row.appendChild(details)
+          row.appendChild(actions)
+          itemsElement?.appendChild(row)
+        })
+      }
+
+      checkoutButton?.addEventListener('click', async () => {
+        const cart = readCart()
+        if (cart.length === 0) return
+
+        checkoutButton.disabled = true
+        checkoutButton.textContent = 'Preparing checkout…'
+        if (checkoutMessage) checkoutMessage.textContent = ''
+
+        try {
+          const response = await fetch('/api/create-checkout', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(cart.map(({id, quantity}) => ({id, quantity}))),
+          })
+
+          const data = await response.json().catch(() => ({})) as CheckoutResponse
+
+          if (!response.ok) {
+            throw new Error(data.error || 'Checkout could not be prepared.')
+          }
+          if (!data.url) throw new Error('Checkout session did not return a URL.')
+
+          window.location.assign(data.url)
+        } catch (error) {
+          if (checkoutMessage) {
+            checkoutMessage.textContent = error instanceof Error
+              ? error.message
+              : 'Checkout could not be prepared.'
+          }
+          checkoutButton.disabled = false
+          checkoutButton.textContent = 'Proceed to checkout'
+        }
+      })
+
+      renderCart()
+    </script>
+  </body>
+</html>
