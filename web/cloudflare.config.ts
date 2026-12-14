@@ -7,6 +7,8 @@ export default defineConfig({
 		compatibilityDate: "2026-12-13",
 		compatibilityFlags: ['global_fetch_strictly_public'],
 		entrypoint,
+    workersDev: true,
+    previewUrls: false,
 		env: {
 			ASSETS: bindings.assets(),
 		},
