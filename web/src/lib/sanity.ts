@@ -24,6 +24,15 @@ export function artworkImageUrl(source: unknown, width = 600, height = 600) {
     .url()
 }
 
+export function artworkDetailImageUrl(source: unknown, width = 1200) {
+  return imageBuilder
+    .image(source as Parameters<typeof imageBuilder.image>[0])
+    .width(width)
+    .quality(width >= 2400 ? 92 : 85)
+    .auto('format')
+    .url()
+}
+
 export type Artwork = {
   _id: string
   title: string

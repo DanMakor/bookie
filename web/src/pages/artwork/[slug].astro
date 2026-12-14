@@ -1,0 +1,238 @@
+---
+import '../../styles/global.css'
+import {
+  artworkDetailImageUrl,
+  sanityClient,
+  type Artwork,
+} from '../../lib/sanity'
+
+export const prerender = true
+
+export async function getStaticPaths() {
+  const slugs = await sanityClient.fetch<Array<{slug: string}>>(
+    `*[_type == "artwork" && defined(slug.current)] { "slug": slug.current }`,
+  )
+
+  return slugs.map(({slug}) => ({params: {slug}}))
+}
+
+const {slug} = Astro.params
+
+const artwork = await sanityClient.fetch<Artwork | null>(
+  `*[_type == "artwork" && slug.current == $slug][0] {
+    _id,
+    title,
+    "slug": slug.current,
+    image,
+    price,
+    stock,
+    dimensions,
+    shippingTier
+  }`,
+  {slug},
+)
+
+if (!artwork) {
+  Astro.response.status = 404
+}
+
+const formatPrice = (price: number) =>
+  new Intl.NumberFormat('en-AU', {
+    style: 'currency',
+    currency: 'AUD',
+    maximumFractionDigits: 0,
+  }).format(price)
+
+const detailImageUrl = artwork?.image
+  ? artworkDetailImageUrl(artwork.image, 1200)
+  : null
+const lightboxImageUrl = artwork?.image
+  ? artworkDetailImageUrl(artwork.image, 2400)
+  : null
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={artwork ? `${artwork.title} — original artwork` : 'Artwork not found'} />
+    <link rel="icon" href="/favicon.ico" />
+    <title>{artwork ? `${artwork.title} — Art Gallery` : 'Artwork not found'}</title>
+  </head>
+  <body class="min-h-screen bg-gallery-paper font-sans text-gallery-ink">
+    <header class="flex h-22 items-center justify-between border-b border-gallery-line px-[4vw] max-sm:h-18 max-sm:px-5">
+      <a class="font-gallery-serif text-[1.45rem] tracking-[0.16em] no-underline" href="/" aria-label="Gallery home">BOOKIE</a>
+      <nav class="flex items-center gap-8 max-sm:gap-[1.1rem]" aria-label="Main navigation">
+        <a class="text-[0.78rem] font-bold tracking-[0.12em] no-underline uppercase max-sm:text-[0.68rem]" href="/#gallery">Gallery</a>
+        <a class="text-[0.78rem] font-bold tracking-[0.12em] no-underline uppercase max-sm:text-[0.68rem]" href="/cart">Cart <span class="ml-1 inline-grid size-6 place-items-center rounded-full border border-gallery-ink text-[0.72rem]" data-cart-count>0</span></a>
+      </nav>
+    </header>
+
+    {artwork ? (
+      <main class="px-[4vw] pb-32 max-sm:px-5 max-sm:pb-20">
+        <nav class="py-8 text-[0.72rem] font-bold tracking-[0.12em] text-gallery-muted uppercase" aria-label="Breadcrumb">
+          <a class="no-underline hover:text-gallery-ink" href="/">Gallery</a>
+          <span class="mx-3" aria-hidden="true">/</span>
+          <span>{artwork.title}</span>
+        </nav>
+
+        <article class="grid grid-cols-[minmax(0,1.55fr)_minmax(280px,0.45fr)] gap-[5vw] max-lg:grid-cols-1 max-lg:gap-12">
+          <div>
+            {detailImageUrl ? (
+              <button
+                type="button"
+                class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
+                data-lightbox-open
+                aria-label={`View ${artwork.title} full screen`}
+              >
+                <img
+                  class="block h-auto w-full bg-[#e8e4da]"
+                  src={detailImageUrl}
+                  alt={artwork.title}
+                  width="1200"
+                  loading="eager"
+                  decoding="async"
+                />
+              </button>
+            ) : (
+              <div class="grid aspect-square place-items-center bg-[#e8e4da] text-gallery-muted">Image unavailable</div>
+            )}
+          </div>
+
+          <aside class="lg:sticky lg:top-8 lg:self-start">
+            {artwork.stock === 0 && (
+              <p class="mb-5 text-[0.72rem] font-bold tracking-[0.14em] text-gallery-muted uppercase">Sold</p>
+            )}
+            <h1 class="m-0 font-gallery-serif text-[clamp(2.5rem,5vw,5rem)] font-normal leading-[0.95] tracking-[-0.035em]">{artwork.title}</h1>
+
+            <p class="mt-7 font-gallery-serif text-[1.35rem]">{formatPrice(artwork.price)}</p>
+
+            {artwork.dimensions && (
+              <dl class="mt-9 border-t border-gallery-line">
+                <div class="flex justify-between gap-6 border-b border-gallery-line py-4">
+                  <dt class="text-[0.72rem] font-bold tracking-[0.12em] text-gallery-muted uppercase">Dimensions</dt>
+                  <dd class="m-0 text-right text-[0.9rem]">{artwork.dimensions}</dd>
+                </div>
+              </dl>
+            )}
+
+            {artwork.stock > 0 ? (
+              <button
+                type="button"
+                class="mt-8 w-full border border-gallery-ink bg-gallery-ink px-6 py-4 text-[0.75rem] font-bold tracking-[0.12em] text-white uppercase transition-colors hover:bg-transparent hover:text-gallery-ink"
+                data-add-to-cart
+                data-id={artwork._id}
+                data-title={artwork.title}
+                data-price={artwork.price}
+                data-thumb={detailImageUrl || ''}
+                data-stock={artwork.stock}
+              >
+                Add to cart
+              </button>
+            ) : (
+              <button type="button" disabled class="mt-8 w-full border border-gallery-line px-6 py-4 text-[0.75rem] font-bold tracking-[0.12em] text-gallery-muted uppercase">
+                Sold
+              </button>
+            )}
+
+            <p class="mt-4 text-[0.78rem] leading-6 text-gallery-muted">Secure checkout. Shipping is calculated before payment.</p>
+          </aside>
+        </article>
+
+        <dialog class="m-0 h-dvh max-h-none w-dvw max-w-none border-0 bg-black p-0 text-white backdrop:bg-black/95" data-lightbox data-url={lightboxImageUrl || ''} data-alt={artwork.title}>
+          <button type="button" class="absolute top-5 right-5 z-10 grid size-11 cursor-pointer place-items-center rounded-full border border-white/40 bg-black/40 text-2xl text-white" data-lightbox-close aria-label="Close full-screen image">&times;</button>
+          <div class="grid h-full w-full place-items-center p-4 sm:p-8">
+            <img class="max-h-full max-w-full object-contain" data-lightbox-image alt="" src="" />
+          </div>
+        </dialog>
+
+        <script>
+          const cartCountElements = document.querySelectorAll('[data-cart-count]')
+          const addButton = document.querySelector('[data-add-to-cart]')
+          const lightbox = document.querySelector('dialog[data-lightbox]')
+          const lightboxImage = lightbox?.querySelector('[data-lightbox-image]')
+
+          const updateCartCount = () => {
+            try {
+              const cart = JSON.parse(localStorage.getItem('cart') || '[]')
+              const count = Array.isArray(cart)
+                ? cart.reduce((total, item) => total + (Number(item.quantity) || 0), 0)
+                : 0
+              cartCountElements.forEach((element) => element.textContent = String(count))
+            } catch {
+              cartCountElements.forEach((element) => element.textContent = '0')
+            }
+          }
+
+          updateCartCount()
+
+          addButton?.addEventListener('click', () => {
+            const item = {
+              id: addButton.dataset.id,
+              title: addButton.dataset.title,
+              price: Number(addButton.dataset.price),
+              quantity: 1,
+              thumbUrl: addButton.dataset.thumb,
+            }
+
+            try {
+              const existing = JSON.parse(localStorage.getItem('cart') || '[]')
+              const cart = Array.isArray(existing) ? existing : []
+              const match = cart.find((entry) => entry.id === item.id)
+
+              if (match) {
+                const stock = Number(addButton.dataset.stock) || 0
+                if ((Number(match.quantity) || 0) >= stock) {
+                  addButton.textContent = 'Maximum stock in cart'
+                } else {
+                  match.quantity = (Number(match.quantity) || 0) + 1
+                  localStorage.setItem('cart', JSON.stringify(cart))
+                  updateCartCount()
+                  addButton.textContent = 'Added to cart'
+                }
+              } else {
+                cart.push(item)
+                localStorage.setItem('cart', JSON.stringify(cart))
+                updateCartCount()
+                addButton.textContent = 'Added to cart'
+              }
+            } catch {
+              addButton.textContent = 'Unable to add'
+            }
+
+            window.setTimeout(() => {
+              addButton.textContent = 'Add to cart'
+            }, 1600)
+          })
+
+          document.querySelector('[data-lightbox-open]')?.addEventListener('click', () => {
+            if (!lightbox || !lightboxImage) return
+            lightboxImage.src = lightbox.dataset.url || ''
+            lightboxImage.alt = lightbox.dataset.alt || ''
+            lightbox.showModal()
+          })
+
+          document.querySelector('[data-lightbox-close]')?.addEventListener('click', () => lightbox?.close())
+
+          lightbox?.addEventListener('click', (event) => {
+            if (event.target === lightbox) lightbox.close()
+          })
+
+          lightbox?.addEventListener('close', () => {
+            if (lightboxImage) lightboxImage.src = ''
+          })
+        </script>
+      </main>
+    ) : (
+      <main class="grid min-h-[70vh] place-content-center px-5 text-center">
+        <h1 class="font-gallery-serif text-5xl">Artwork not found</h1>
+        <a class="mt-6 text-sm font-bold underline" href="/">Return to gallery</a>
+      </main>
+    )}
+
+    <footer class="mx-[4vw] flex justify-between border-t border-gallery-line py-10 text-[0.72rem] tracking-[0.08em] text-gallery-muted uppercase max-sm:mx-5">
+      <p>Original Australian art</p>
+      <p>&copy; {new Date().getFullYear()} Bookie</p>
+    </footer>
+  </body>
+</html>
