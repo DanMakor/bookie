@@ -3,15 +3,15 @@ import * as entrypoint from '@astrojs/cloudflare/entrypoints/server' with { type
 
 export default defineConfig({
 	worker: {
-		name: "web",
-		compatibilityDate: "2026-12-08",
+		name: "bookie",
+		compatibilityDate: "2026-12-13",
 		compatibilityFlags: ['global_fetch_strictly_public'],
 		entrypoint,
 		env: {
 			ASSETS: bindings.assets(),
 		},
 		observability: {
-			enabled: true,
+			enabled: false,
 		},
 	},
 });
