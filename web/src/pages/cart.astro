@@ -58,7 +58,13 @@ export const prerender = true
             Proceed to checkout
           </button>
 
-          <p class="mt-4 min-h-6 text-[0.78rem] text-gallery-muted" data-checkout-message></p>
+          <p
+            data-checkout-error
+            class="mt-2 border-l-2 border-[#a34c3f] bg-[#f3e7e2] px-4 py-3 text-[0.8rem] leading-6 text-[#713d34]"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></p>
         </aside>
       </section>
     </main>
@@ -69,6 +75,8 @@ export const prerender = true
     </footer>
 
     <script>
+import type { CreateCheckoutResponse } from "./api/create-checkout"
+
       type CartItem = {
         id: string
         title: string
@@ -87,7 +95,7 @@ export const prerender = true
       const emptyElement = document.querySelector<HTMLElement>('[data-cart-empty]')
       const subtotalElement = document.querySelector<HTMLElement>('[data-cart-subtotal]')
       const checkoutButton = document.querySelector<HTMLButtonElement>('[data-checkout]')
-      const checkoutMessage = document.querySelector<HTMLElement>('[data-checkout-message]')
+      const checkoutError = document.querySelector<HTMLElement>('[data-checkout-error]')
       const cartCountElements = document.querySelectorAll<HTMLElement>('[data-cart-count]')
 
       const currency = new Intl.NumberFormat('en-AU', {
@@ -245,40 +253,54 @@ export const prerender = true
       }
 
       checkoutButton?.addEventListener('click', async () => {
-        const cart = readCart()
-        if (cart.length === 0) return
+        // 1. Read cart from localStorage (adjust key name if yours differs)
+        const cart = readCart();
 
-        checkoutButton.disabled = true
-        checkoutButton.textContent = 'Preparing checkout…'
-        if (checkoutMessage) checkoutMessage.textContent = ''
+        // 2. Lock UI during request
+        checkoutButton.disabled = true;
+        const originalText = checkoutButton.textContent;
+        checkoutButton.textContent = 'Checking availability...';
+        if (checkoutError) checkoutError.hidden = true;
+        let failureMessage = 'We couldn’t start checkout. Please try again.';
 
         try {
-          const response = await fetch('/api/create-checkout', {
+          // 3. Only send IDs and quantities — never trust client prices
+          const payload = {
+            items: cart.map(item => ({
+              id: item.id,
+              quantity: item.quantity,
+            })),
+          };
+
+          const res = await fetch('/api/create-checkout', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(cart.map(({id, quantity}) => ({id, quantity}))),
-          })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
 
-          const data = await response.json().catch(() => ({})) as CheckoutResponse
+          const data: CreateCheckoutResponse = await res.json();
 
-          if (!response.ok) {
-            throw new Error(data.error || 'Checkout could not be prepared.')
+          if (!res.ok || 'error' in data) {
+            // Show expected validation errors, but keep server failures generic.
+            if (res.status < 500 && 'error' in data) failureMessage = data.error;
+            throw new Error(failureMessage);
           }
-          if (!data.url) throw new Error('Checkout session did not return a URL.')
 
-          window.location.assign(data.url)
-        } catch (error) {
-          if (checkoutMessage) {
-            checkoutMessage.textContent = error instanceof Error
-              ? error.message
-              : 'Checkout could not be prepared.'
+          // 4. Redirect to Stripe Checkout
+          if (data.url) {
+            window.location.assign(data.url);
           }
-          checkoutButton.disabled = false
-          checkoutButton.textContent = 'Proceed to checkout'
+        } catch (err: any) {
+          if (checkoutError) {
+            checkoutError.textContent = failureMessage;
+            checkoutError.hidden = false;
+          }
+          checkoutButton.disabled = false;
+          checkoutButton.textContent = originalText;
         }
-      })
+      });
 
-      renderCart()
+      renderCart();
     </script>
   </body>
 </html>
