@@ -6,6 +6,9 @@ import cloudflare from '@astrojs/cloudflare';
 
 // https://astro.build/config
 export default defineConfig({
+  build: {
+    inlineStylesheets: 'always',
+  },
   adapter: cloudflare({
     sessionKVBindingName: undefined
   }),
