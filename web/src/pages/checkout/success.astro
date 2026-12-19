@@ -1,5 +1,6 @@
 ---
 import '../../styles/global.css'
+import SiteHeader from '../../components/SiteHeader.astro'
 
 export const prerender = true
 ---
@@ -13,10 +14,7 @@ export const prerender = true
     <title>Thank you — Bookie</title>
   </head>
   <body class="min-h-screen bg-gallery-paper font-sans text-gallery-ink">
-    <header class="flex h-22 items-center justify-between border-b border-gallery-line px-[4vw] max-sm:h-18 max-sm:px-5">
-      <a class="font-gallery-serif text-[1.45rem] tracking-[0.16em] no-underline" href="/" aria-label="Gallery home">BOOKIE</a>
-      <a class="text-[0.72rem] font-bold tracking-[0.12em] text-gallery-muted no-underline uppercase transition-colors hover:text-gallery-ink" href="/">Back to gallery</a>
-    </header>
+    <SiteHeader />
 
     <main class="grid min-h-[65vh] place-items-center px-5 py-20">
       <section class="max-w-xl text-center" aria-labelledby="thank-you-title">

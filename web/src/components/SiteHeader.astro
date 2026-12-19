@@ -1,0 +1,26 @@
+---
+interface Props {
+  activePage?: 'gallery' | 'cart'
+}
+
+const {activePage} = Astro.props
+---
+
+<header class="flex h-22 items-center justify-between border-b border-gallery-line px-[6vw] max-sm:h-18 max-sm:px-5">
+  <a class="inline-flex items-center" href="/" aria-label="Bookie home">
+    <img class="h-auto w-40 max-sm:w-32" src="/logo.JPG" alt="Bookie" width="4032" height="1000" />
+  </a>
+  <nav class="flex items-center gap-9 max-sm:gap-5" aria-label="Main navigation">
+    <a
+      class="text-[0.72rem] font-bold tracking-[0.13em] no-underline uppercase transition-colors hover:text-gallery-muted max-sm:text-[0.65rem]"
+      href="/gallery"
+      aria-current={activePage === 'gallery' ? 'page' : undefined}
+    >Gallery</a>
+    <a
+      class="text-[0.72rem] font-bold tracking-[0.13em] no-underline uppercase transition-colors hover:text-gallery-muted max-sm:text-[0.65rem]"
+      href="/cart"
+      aria-label="View shopping cart"
+      aria-current={activePage === 'cart' ? 'page' : undefined}
+    >Cart <span class="ml-1 inline-grid size-6 place-items-center rounded-full border border-gallery-line text-[0.68rem]" data-cart-count>0</span></a>
+  </nav>
+</header>

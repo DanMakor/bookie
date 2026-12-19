@@ -1,10 +1,11 @@
 ---
 import '../styles/global.css'
+import SiteHeader from '../components/SiteHeader.astro'
 import {artworkImageUrl, sanityClient, type Artwork} from '../lib/sanity'
 
 export const prerender = true
 
-const query = `*[_type == "artwork" && defined(slug.current)] | order(_createdAt desc) {
+const query = `*[_type == "artwork" && defined(slug.current)] | order(_createdAt desc)[0] {
   _id,
   title,
   "slug": slug.current,
@@ -15,20 +16,13 @@ const query = `*[_type == "artwork" && defined(slug.current)] | order(_createdAt
   shippingTier
 }`
 
-let artworks: Artwork[] = []
+let featuredArtwork: Artwork | null = null
 
 try {
-  artworks = await sanityClient.fetch<Artwork[]>(query)
+  featuredArtwork = await sanityClient.fetch<Artwork | null>(query)
 } catch (error) {
-  console.error('Unable to load artworks from Sanity', error)
+  console.error('Unable to load featured artwork from Sanity', error)
 }
-
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('en-AU', {
-    style: 'currency',
-    currency: 'AUD',
-    maximumFractionDigits: 0,
-  }).format(price)
 ---
 
 <html lang="en" class="scroll-smooth">
@@ -40,14 +34,8 @@ const formatPrice = (price: number) =>
     <title>BOOKIE — Original Artworks</title>
   </head>
   <body class="min-h-screen bg-gallery-paper font-sans text-gallery-ink">
-    <a class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-3" href="#gallery">Skip to artworks</a>
-    <header class="flex h-22 items-center justify-between border-b border-gallery-line px-[6vw] max-sm:h-18 max-sm:px-5">
-      <a class="font-gallery-serif text-[1.55rem] tracking-[0.18em] no-underline" href="/" aria-label="Bookie home">BOOKIE</a>
-      <nav class="flex items-center gap-9 max-sm:gap-5" aria-label="Main navigation">
-        <a class="text-[0.72rem] font-bold tracking-[0.13em] no-underline uppercase transition-colors hover:text-gallery-muted max-sm:text-[0.65rem]" href="#gallery">Artworks</a>
-        <a class="text-[0.72rem] font-bold tracking-[0.13em] no-underline uppercase transition-colors hover:text-gallery-muted max-sm:text-[0.65rem]" href="/cart" aria-label="View shopping cart">Cart <span class="ml-1 inline-grid size-6 place-items-center rounded-full border border-gallery-line text-[0.68rem]" data-cart-count>0</span></a>
-      </nav>
-    </header>
+    <a class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-3" href="/gallery">Skip to artworks</a>
+      <SiteHeader />
 
     <main class="pb-28 max-sm:pb-20">
       <section class="grid min-h-[min(760px,calc(100svh-5.5rem))] grid-cols-[0.92fr_1.08fr] items-center gap-[5vw] px-[8vw] py-16 max-lg:grid-cols-1 max-lg:gap-12 max-lg:px-[6vw] max-sm:px-5 max-sm:py-12" aria-labelledby="home-heading">
@@ -56,7 +44,7 @@ const formatPrice = (price: number) =>
           <h1 class="m-0 max-w-2xl font-gallery-serif text-[clamp(4rem,8.5vw,8.2rem)] font-normal leading-[0.84] tracking-tighter max-sm:text-[clamp(3.7rem,18vw,5.8rem)]" id="home-heading">Art that<br /><span class="italic">feels like</span><br />you.</h1>
           <p class="mt-8 max-w-lg font-gallery-serif text-[clamp(1.12rem,1.7vw,1.4rem)] leading-relaxed text-gallery-muted">One-of-one paintings, made slowly and with feeling. Find the piece that makes a space yours.</p>
           <div class="mt-9 flex flex-wrap items-center gap-6">
-            <a class="inline-flex min-h-14 items-center justify-center bg-gallery-ink px-7 text-[0.7rem] font-bold tracking-[0.14em] text-white no-underline uppercase transition-colors hover:bg-[#45443d]" href="#gallery">Explore the collection <span class="ml-5 text-base" aria-hidden="true">↓</span></a>
+            <a class="inline-flex min-h-14 items-center justify-center bg-gallery-ink px-7 text-[0.7rem] font-bold tracking-[0.14em] text-white no-underline uppercase transition-colors hover:bg-[#45443d]" href="/gallery">Explore the collection <span class="ml-5 text-base" aria-hidden="true">↗</span></a>
             <span class="text-[0.68rem] tracking-[0.08em] text-gallery-muted uppercase">Every piece is an original</span>
           </div>
           <div class="mt-16 flex items-center gap-4 border-t border-gallery-line pt-5 max-lg:hidden">
@@ -65,21 +53,21 @@ const formatPrice = (price: number) =>
           </div>
         </div>
 
-        <div class="relative ml-auto w-full max-w-[660px] max-lg:mx-auto max-lg:order-1">
+        <div class="relative ml-auto w-full max-w-165 max-lg:mx-auto max-lg:order-1">
           <div class="absolute -top-5 -right-5 aspect-square w-[38%] border border-gallery-line max-sm:-top-3 max-sm:-right-3" aria-hidden="true"></div>
           <div class="relative aspect-[0.91] overflow-hidden bg-[#e6dfd1]">
-            {artworks[0]?.image ? (
-              <img class="size-full object-cover" src={artworkImageUrl(artworks[0].image, 1000, 1200)} alt={`Featured original artwork: ${artworks[0].title}`} width="1000" height="1200" fetchpriority="high" decoding="async" />
+            {featuredArtwork?.image ? (
+              <img class="size-full object-cover" src={artworkImageUrl(featuredArtwork.image, 1000, 1200)} alt={`Featured original artwork: ${featuredArtwork.title}`} width="1000" height="1200" fetchpriority="high" decoding="async" />
             ) : (
               <div class="grid size-full place-items-center bg-[#c4a797] p-10 text-center">
-                <span class="font-gallery-serif text-[clamp(2rem,5vw,4rem)] italic text-[#f4f1ea]">Made with feeling</span>
+                <span class="font-gallery-serif text-[clamp(2rem,5vw,4rem)] italic text-gallery-paper">Made with feeling</span>
               </div>
             )}
             <span class="absolute top-5 left-5 bg-gallery-paper/90 px-4 py-2 text-[0.62rem] font-bold tracking-[0.15em] uppercase">The original collection</span>
           </div>
-          {artworks[0] && (
-            <a class="absolute -bottom-7 -left-7 flex max-w-[min(320px,75%)] items-center justify-between gap-6 border border-gallery-line bg-gallery-paper px-5 py-4 no-underline shadow-[0_12px_35px_rgba(23,23,20,0.08)] max-sm:-bottom-4 max-sm:-left-2 max-sm:gap-3 max-sm:px-4 max-sm:py-3" href={`/artwork/${artworks[0].slug}`}>
-              <span><span class="block text-[0.6rem] font-bold tracking-[0.14em] text-gallery-muted uppercase">Featured work</span><span class="mt-1 block font-gallery-serif text-lg max-sm:text-base">{artworks[0].title}</span></span>
+          {featuredArtwork && (
+            <a class="absolute -bottom-7 -left-7 flex max-w-[min(320px,75%)] items-center justify-between gap-6 border border-gallery-line bg-gallery-paper px-5 py-4 no-underline shadow-[0_12px_35px_rgba(23,23,20,0.08)] max-sm:-bottom-4 max-sm:-left-2 max-sm:gap-3 max-sm:px-4 max-sm:py-3" href={`/artwork/${featuredArtwork.slug}`}>
+              <span><span class="block text-[0.6rem] font-bold tracking-[0.14em] text-gallery-muted uppercase">Featured work</span><span class="mt-1 block font-gallery-serif text-lg max-sm:text-base">{featuredArtwork.title}</span></span>
               <span class="font-gallery-serif text-xl" aria-hidden="true">↗</span>
             </a>
           )}
@@ -92,53 +80,6 @@ const formatPrice = (price: number) =>
         <div class="flex items-center gap-4 px-7 max-sm:px-2"><span class="font-gallery-serif text-2xl">♡</span><span><strong class="block text-[0.68rem] tracking-[0.12em] uppercase">Made with care</strong><span class="mt-1 block text-xs text-gallery-muted">Thoughtful art for lived-in spaces</span></span></div>
       </section>
 
-      <section id="gallery" class="scroll-mt-10 px-[6vw] pt-28 max-sm:px-5 max-sm:pt-20" aria-label="Artwork gallery">
-        <div class="mb-12 flex items-end justify-between gap-6 max-sm:mb-8 max-sm:block">
-          <div>
-            <p class="mb-4 text-[0.67rem] font-bold tracking-[0.16em] text-gallery-muted uppercase">Browse the collection</p>
-            <h2 class="m-0 font-gallery-serif text-[clamp(2.8rem,5.5vw,5rem)] font-normal leading-none tracking-tighter">Collected slowly.</h2>
-          </div>
-          <p class="mb-1 max-w-xs text-sm leading-6 text-gallery-muted max-sm:mt-4">Each work is an original, ready to find its place in your home.</p>
-        </div>
-        <div class="grid grid-cols-3 gap-x-[2.25vw] gap-y-20 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-y-14">
-        {artworks.length > 0 ? (
-          artworks.map((artwork) => (
-            <article class="min-w-0">
-              <a class="group no-underline" href={`/artwork/${artwork.slug}`} aria-label={`View ${artwork.title}`}>
-                <div class="relative aspect-square overflow-hidden bg-[#e8e4da]">
-                  {artwork.image ? (
-                    <img
-                      class="block size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:scale-[1.025] motion-reduce:transition-none"
-                      src={artworkImageUrl(artwork.image)}
-                      alt={artwork.title}
-                      width="600"
-                      height="600"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div class="grid size-full place-items-center text-gallery-muted" aria-hidden="true">Image coming soon</div>
-                  )}
-                  {artwork.stock === 0 && <span class="absolute right-4 bottom-4 bg-gallery-ink px-3 py-2 text-[0.68rem] font-bold tracking-[0.12em] text-white uppercase">Sold</span>}
-                </div>
-                <div class="flex justify-between gap-4 pt-[1.15rem]">
-                  <div>
-                    <h2 class="m-0 font-gallery-serif text-[clamp(1.15rem,1.5vw,1.45rem)] font-normal">{artwork.title}</h2>
-                    {artwork.dimensions && <p class="mt-[0.45rem] text-[0.78rem] text-gallery-muted">{artwork.dimensions}</p>}
-                  </div>
-                  <p class="mt-[0.15rem] flex-none text-[0.82rem] font-bold">{formatPrice(artwork.price)}</p>
-                </div>
-              </a>
-            </article>
-          ))
-        ) : (
-          <div class="col-span-full grid min-h-80 place-content-center border border-gallery-line text-center">
-            <p class="font-gallery-serif text-[1.35rem]">The gallery is being prepared.</p>
-            <p class="mt-1 font-gallery-serif text-[1.35rem]">Please check back soon.</p>
-          </div>
-        )}
-        </div>
-      </section>
     </main>
 
     <footer class="mx-[6vw] flex flex-wrap justify-between gap-5 border-t border-gallery-line py-8 text-[0.68rem] tracking-[0.08em] text-gallery-muted uppercase max-sm:mx-5">
