@@ -6,6 +6,28 @@ npm create astro@latest -- --template minimal
 
 > 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
 
+## Stripe webhooks
+
+The checkout API creates Stripe Checkout Sessions with manual payment capture. The
+`POST /api/stripe-webhook` endpoint listens for `checkout.session.completed`,
+claims artwork stock atomically in Sanity, then captures the authorized payment.
+Configure the Stripe endpoint to send that event to
+`https://<your-domain>/api/stripe-webhook` and set its signing secret as
+`STRIPE_WEBHOOK_SECRET` in the Cloudflare Worker environment. Also configure
+`STRIPE_SECRET_KEY`, `SANITY_WRITE_TOKEN`, `PUBLIC_SANITY_PROJECT_ID`, and
+`PUBLIC_SANITY_DATASET` there.
+
+For local testing, start the site with `npm run dev`, then in another terminal run:
+
+```sh
+stripe listen --forward-to localhost:4321/api/stripe-webhook
+```
+
+Copy the `whsec_...` value printed by Stripe CLI into the local `.dev.vars` as
+`STRIPE_WEBHOOK_SECRET`, then restart the dev server. Keep `.dev.vars` and all
+Stripe/Sanity secrets out of source control. In Stripe Dashboard, enable
+`checkout.session.completed` for the production endpoint.
+
 ## 🚀 Project Structure
 
 Inside of your Astro project, you'll see the following folders and files:
