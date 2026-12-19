@@ -22,10 +22,17 @@ export const artwork = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: 'image',
-      type: 'image',
-      options: {hotspot: true},
-      validation: (rule) => rule.required(),
+      name: 'images',
+      title: 'Artwork images',
+      type: 'array',
+      of: [
+        defineField({
+          name: 'artworkImage',
+          type: 'image',
+          options: {hotspot: true},
+        }),
+      ],
+      validation: (rule) => rule.required().min(1).max(4),
     }),
     defineField({
       name: 'price',
@@ -63,7 +70,7 @@ export const artwork = defineType({
   preview: {
     select: {
       title: 'title',
-      media: 'image',
+      media: 'images.0',
       subtitle: 'price',
     },
     prepare(selection) {

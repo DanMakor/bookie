@@ -9,7 +9,7 @@ const query = `*[_type == "artwork" && defined(slug.current)] | order(_createdAt
   _id,
   title,
   "slug": slug.current,
-  image,
+  "image": coalesce(images[0], image),
   price,
   stock,
   dimensions,

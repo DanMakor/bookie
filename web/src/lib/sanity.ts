@@ -37,7 +37,8 @@ export type Artwork = {
   _id: string
   title: string
   slug: string
-  image: unknown
+  image?: unknown
+  images?: unknown[]
   price: number
   stock: number
   dimensions?: string

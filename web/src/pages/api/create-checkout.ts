@@ -75,7 +75,7 @@ export const POST: APIRoute = async ({ request }) => {
         price,
         stock,
         shippingTier,
-        "imageUrl": image.asset->url
+        "imageUrl": coalesce(images[0].asset->url, image.asset->url)
       }`,
       { ids }
     );
