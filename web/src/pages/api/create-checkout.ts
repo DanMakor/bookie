@@ -6,7 +6,7 @@ import { createClient } from '@sanity/client';
 export const prerender = false;
 
 export type CreateCheckoutResponse =
-  | { clientSecret: string; sessionId: string }
+  | { url: string }
   | { error: string };
 
 interface CartItemInput {
@@ -19,12 +19,18 @@ interface SanityArtwork {
   title: string;
   price: number;
   stock: number;
-  shippingTier: 'small' | 'medium' | 'large' | 'pickup';
+  shippingTier: 'small' | 'medium' | 'large';
   imageUrl?: string;
 }
 
+// Starter flat rates in AUD cents; adjust these to match packed postage costs.
+const SHIPPING_RATES: Record<SanityArtwork['shippingTier'], number> = {
+  small: 1200,
+  medium: 1800,
+  large: 2500,
+};
+
 const TIER_RANK: Record<SanityArtwork['shippingTier'], number> = {
-  pickup: 0,
   small: 1,
   medium: 2,
   large: 3,
@@ -47,8 +53,8 @@ export const POST: APIRoute = async ({ request }) => {
       return jsonResponse({ error: 'Server configuration error.' }, 500);
     }
 
-    const body = await request.json() as { items: CartItemInput[] };
-    const items: CartItemInput[] = body?.items;
+    const body = await request.json() as { items?: CartItemInput[] };
+    const items = body?.items;
 
     if (!Array.isArray(items) || items.length === 0) {
       return jsonResponse({ error: 'Your cart is empty.' }, 400);
@@ -76,7 +82,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const artworkMap = new Map(artworks.map((art) => [art._id, art]));
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
-    let highestTier: SanityArtwork['shippingTier'] = 'pickup';
+    let highestTier: SanityArtwork['shippingTier'] = 'small';
 
     for (const item of items) {
       const art = artworkMap.get(item.id);
@@ -119,24 +125,20 @@ export const POST: APIRoute = async ({ request }) => {
     const origin = new URL(request.url).origin;
 
     const session = await stripe.checkout.sessions.create({
-      ui_mode: 'form',
       mode: 'payment',
       line_items: lineItems,
       payment_intent_data: {
         capture_method: 'manual',
       },
       shipping_address_collection: {
-        allowed_countries: ['AU', 'NZ', 'US', 'GB', 'CA', 'SG', 'JP'],
+        allowed_countries: ['AU'],
       },
       shipping_options: [
         {
           shipping_rate_data: {
             type: 'fixed_amount',
-            fixed_amount: { amount: 0, currency: 'aud' },
-            display_name:
-              highestTier === 'pickup'
-                ? 'Local Studio Pickup (VIC)'
-                : 'Enter shipping address to calculate',
+            fixed_amount: { amount: SHIPPING_RATES[highestTier], currency: 'aud' },
+            display_name: `Standard shipping — ${highestTier} artwork`,
           },
         },
       ],
@@ -144,20 +146,17 @@ export const POST: APIRoute = async ({ request }) => {
         items: JSON.stringify(items.map((i) => ({ id: i.id, qty: i.quantity }))),
         shippingTier: highestTier,
       },
-      return_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/cart`,
     });
 
-    if (!session.client_secret) {
-      return jsonResponse({ error: 'Stripe did not return a client secret.' }, 502);
+    if (!session.url) {
+      return jsonResponse({ error: 'Stripe did not return a checkout URL.' }, 502);
     }
 
-    return jsonResponse(
-      { clientSecret: session.client_secret, sessionId: session.id },
-      200
-    );
+    return jsonResponse({ url: session.url }, 200);
   } catch (err: unknown) {
     console.error('Create checkout error:', err);
-    const message = err instanceof Error ? err.message : 'Internal server error';
-    return jsonResponse({ error: message }, 500);
+    return jsonResponse({ error: 'Unable to start checkout. Please try again.' }, 500);
   }
 };

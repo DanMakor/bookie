@@ -16,7 +16,6 @@
     "@astrojs/cloudflare": "^15.0.0",
     "@sanity/client": "^8.18.0",
     "@sanity/image-url": "^2.2.0",
-    "@stripe/stripe-js": "^10.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.1",
     "stripe": "^23.3.0",

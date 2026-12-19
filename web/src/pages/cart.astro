@@ -57,14 +57,14 @@ export const prerender = true
           >
             Proceed to checkout
           </button>
-
           <p
             data-checkout-error
-            class="mt-2 border-l-2 border-[#a34c3f] bg-[#f3e7e2] px-4 py-3 text-[0.8rem] leading-6 text-[#713d34]"
+            class="mt-3 border-l-2 border-[#a34c3f] bg-[#f3e7e2] px-4 py-3 text-[0.8rem] leading-6 text-[#713d34]"
             role="alert"
             aria-live="assertive"
             hidden
           ></p>
+
         </aside>
       </section>
     </main>
@@ -75,8 +75,6 @@ export const prerender = true
     </footer>
 
     <script>
-import type { CreateCheckoutResponse } from "./api/create-checkout"
-
       type CartItem = {
         id: string
         title: string
@@ -84,11 +82,6 @@ import type { CreateCheckoutResponse } from "./api/create-checkout"
         quantity: number
         thumbUrl?: string
         stock?: number
-      }
-
-      type CheckoutResponse = {
-        url?: string
-        error?: string
       }
 
       const itemsElement = document.querySelector<HTMLElement>('[data-cart-items]')
@@ -253,52 +246,40 @@ import type { CreateCheckoutResponse } from "./api/create-checkout"
       }
 
       checkoutButton?.addEventListener('click', async () => {
-        // 1. Read cart from localStorage (adjust key name if yours differs)
-        const cart = readCart();
+        const cart = readCart()
+        if (cart.length === 0) return
 
-        // 2. Lock UI during request
-        checkoutButton.disabled = true;
-        const originalText = checkoutButton.textContent;
-        checkoutButton.textContent = 'Checking availability...';
-        if (checkoutError) checkoutError.hidden = true;
-        let failureMessage = 'We couldn’t start checkout. Please try again.';
+        checkoutButton.disabled = true
+        const originalText = checkoutButton.textContent
+        checkoutButton.textContent = 'Connecting to secure checkout…'
+        if (checkoutError) checkoutError.hidden = true
 
         try {
-          // 3. Only send IDs and quantities — never trust client prices
-          const payload = {
-            items: cart.map(item => ({
-              id: item.id,
-              quantity: item.quantity,
-            })),
-          };
-
-          const res = await fetch('/api/create-checkout', {
+          const response = await fetch('/api/create-checkout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
+            body: JSON.stringify({
+              items: cart.map(({ id, quantity }) => ({ id, quantity })),
+            }),
+          })
+          const data = await response.json() as { url?: string; error?: string }
 
-          const data: CreateCheckoutResponse = await res.json();
-
-          if (!res.ok || 'error' in data) {
-            // Show expected validation errors, but keep server failures generic.
-            if (res.status < 500 && 'error' in data) failureMessage = data.error;
-            throw new Error(failureMessage);
+          if (!response.ok || !data.url) {
+            throw new Error(data.error || 'Unable to start checkout. Please try again.')
           }
 
-          // 4. Redirect to Stripe Checkout
-          if (data.url) {
-            window.location.assign(data.url);
-          }
-        } catch (err: any) {
+          window.location.assign(data.url)
+        } catch (error) {
           if (checkoutError) {
-            checkoutError.textContent = failureMessage;
-            checkoutError.hidden = false;
+            checkoutError.textContent = error instanceof Error
+              ? error.message
+              : 'Unable to start checkout. Please try again.'
+            checkoutError.hidden = false
           }
-          checkoutButton.disabled = false;
-          checkoutButton.textContent = originalText;
+          checkoutButton.disabled = readCart().length === 0
+          checkoutButton.textContent = originalText
         }
-      });
+      })
 
       renderCart();
     </script>

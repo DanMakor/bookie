@@ -41,5 +41,5 @@ export type Artwork = {
   price: number
   stock: number
   dimensions?: string
-  shippingTier: 'small' | 'medium' | 'large' | 'pickup'
+  shippingTier: 'small' | 'medium' | 'large'
 }
