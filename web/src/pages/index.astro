@@ -20,9 +20,9 @@ export const prerender = true
       <SiteHeader />
 
     <main>
-      <section class="relative isolate overflow-hidden md:h-[calc(100svh-3.5rem)]" aria-label="Bookie artwork banner">
+      <section class="relative isolate h-[calc(100svh-3.5rem)] overflow-hidden " aria-label="Bookie artwork banner">
         <Image
-          class="block h-auto w-full object-center md:absolute md:inset-0 md:size-full md:object-cover md:object-[center_calc(50%-60px)]"
+          class="absolute inset-0 size-full object-cover md:object-[center_calc(50%-60px)]"
           src={banner}
           alt=""
           width={2400}
