@@ -58,7 +58,8 @@ const cartThumbnailUrl = detailImages[0]?.detailUrl ?? ''
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={artwork ? `${artwork.title} — original artwork` : 'Artwork not found'} />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <title>{artwork ? `${artwork.title} — Art Gallery` : 'Artwork not found'}</title>
   </head>
   <body class="min-h-screen bg-gallery-paper font-sans text-gallery-ink">
