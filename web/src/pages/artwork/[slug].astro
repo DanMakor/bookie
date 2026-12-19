@@ -55,7 +55,7 @@ const lightboxImageUrl = artwork?.image
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={artwork ? `${artwork.title} — original artwork` : 'Artwork not found'} />
     <link rel="icon" href="/favicon.ico" />
     <title>{artwork ? `${artwork.title} — Art Gallery` : 'Artwork not found'}</title>
@@ -71,30 +71,31 @@ const lightboxImageUrl = artwork?.image
           <span>{artwork.title}</span>
         </nav>
 
-        <article class="grid grid-cols-[minmax(0,1.55fr)_minmax(280px,0.45fr)] gap-[5vw] max-lg:grid-cols-1 max-lg:gap-12">
-          <div>
+        <article class="mx-auto grid max-w-4xl grid-cols-1 gap-12 lg:grid-cols-8 lg:gap-16">
+          <div class="lg:col-span-4">
             {detailImageUrl ? (
               <button
                 type="button"
-                class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
+                class="group block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
                 data-lightbox-open
                 aria-label={`View ${artwork.title} full screen`}
               >
                 <img
-                  class="block h-auto w-full bg-[#e8e4da]"
+                  class="block h-auto w-full bg-[#e8e4da] transition-opacity group-hover:opacity-90 group-focus-visible:opacity-90"
                   src={detailImageUrl}
                   alt={artwork.title}
-                  width="1200"
+                  width="800"
                   loading="eager"
                   decoding="async"
                 />
+                <span class="sr-only">Open full-screen image</span>
               </button>
             ) : (
               <div class="grid aspect-square place-items-center bg-[#e8e4da] text-gallery-muted">Image unavailable</div>
             )}
           </div>
 
-          <aside class="lg:sticky lg:top-8 lg:self-start">
+          <aside class="lg:sticky lg:top-8 lg:col-span-4 lg:self-start">
             {artwork.stock === 0 && (
               <p class="mb-5 text-[0.72rem] font-bold tracking-[0.14em] text-gallery-muted uppercase">Sold</p>
             )}
@@ -135,8 +136,8 @@ const lightboxImageUrl = artwork?.image
         </article>
 
         <dialog class="m-0 h-dvh max-h-none w-dvw max-w-none border-0 bg-black p-0 text-white backdrop:bg-black/95" data-lightbox data-url={lightboxImageUrl || ''} data-alt={artwork.title}>
-          <button type="button" class="absolute top-5 right-5 z-10 grid size-11 cursor-pointer place-items-center rounded-full border border-white/40 bg-black/40 text-2xl text-white" data-lightbox-close aria-label="Close full-screen image">&times;</button>
-          <div class="grid h-full w-full place-items-center p-4 sm:p-8">
+          <button type="button" class="absolute top-5 right-5 z-10 grid size-11 cursor-pointer place-items-center border border-white/45 bg-white/10 text-2xl leading-none text-white transition-colors hover:bg-white/20" data-lightbox-close aria-label="Close full-screen image">&times;</button>
+          <div class="absolute inset-0 grid place-items-center overflow-auto p-4 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
             <img class="max-h-full max-w-full object-contain" data-lightbox-image alt="" src="" />
           </div>
         </dialog>
