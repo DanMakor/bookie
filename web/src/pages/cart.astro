@@ -27,11 +27,10 @@ export const prerender = true
 
       <section class="mt-14 grid grid-cols-[minmax(0,1fr)_340px] gap-[6vw] max-lg:grid-cols-1" aria-label="Shopping cart">
         <div>
-          <div data-cart-empty class="hidden min-h-80 place-content-center border border-gallery-line text-center">
-            <p class="font-gallery-serif text-[1.35rem]">Your cart is empty.</p>
-            <a class="mt-5 inline-block text-[0.72rem] font-bold tracking-[0.12em] underline underline-offset-4 uppercase" href="/">Browse artworks</a>
+          <div data-cart-empty class="hidden min-h-64 content-center px-6 py-12 text-center">
+            <p class="mb-0 font-gallery-serif text-[1.5rem]">Your cart is empty.</p>
+            <a class="mt-4 inline-block text-[0.7rem] font-bold tracking-[0.12em] text-gallery-muted underline underline-offset-4 uppercase transition-colors hover:text-gallery-ink" href="/gallery">Browse the gallery</a>
           </div>
-
           <div data-cart-items class="divide-y divide-gallery-line border-y border-gallery-line"></div>
         </div>
 
@@ -121,6 +120,7 @@ export const prerender = true
 
       function renderCart(): void {
         const cart = readCart()
+        itemsElement?.classList.toggle('border-y', cart.length > 0)
         const count = cart.reduce((total, item) => total + item.quantity, 0)
         const subtotal = cart.reduce((total, item) => total + item.price * item.quantity, 0)
 
